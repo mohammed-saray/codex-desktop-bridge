@@ -1,6 +1,6 @@
 # Foundation audit and vendored sources
 
-Reviewed 2026-11-13. Existing repository: `mohammed2345353/codex-desktop-bridge`.
+Reviewed 2026-11-13. Existing repository: `mohammed-saray/codex-desktop-bridge`.
 The original preview is useful for workspace setup, literal argument boundaries,
 CLI modes and optional MCP registration. It is not an AI router or screen-control
 implementation; global keyboard approvals are still a design, not shipped code.

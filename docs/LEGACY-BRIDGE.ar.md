@@ -11,7 +11,7 @@
 نزّل المشروع باستخدام Git:
 
 ```powershell
-git clone https://github.com/mohammed2345353/codex-desktop-bridge.git
+git clone https://github.com/mohammed-saray/codex-desktop-bridge.git
 Set-Location codex-desktop-bridge
 ```
 

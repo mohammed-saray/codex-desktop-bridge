@@ -26,7 +26,7 @@ backup of previous account settings. No real account is enabled by these tests.
 
 The earlier workflow extension passed GitHub Windows checks on both PowerShell
 7 and 5.1, including 16 legacy cases and 13 workflow groups plus the Node UI state
-harness: [run 43342921118](https://github.com/mohammed2345353/codex-desktop-bridge/actions/runs/43342921118),
+harness: [run 43342921118](https://github.com/mohammed-saray/codex-desktop-bridge/actions/runs/43342921118),
 commit `de28a1e86c650476a27d0c6548768012b35fe371`.
 The updated workflow additionally runs the complete starter journey on both
 PowerShell versions. A passing run must be verified for the final published
@@ -60,7 +60,7 @@ used. All implementation review, integration and verification remained here.
 
 Local environment: Windows, Codex CLI 0.154.0, PowerShell 7.6.9.
 
-GitHub Windows CI passed all 16 tests with no skips on both PowerShell 7.6.9 and Windows PowerShell 5.1. Evidence: [run 43324915507](https://github.com/mohammed2345353/codex-desktop-bridge/actions/runs/43324915507), testing commit `0b5439940ead4a7a804d3a68cb95ea1e317955b1`.
+GitHub Windows CI passed all 16 tests with no skips on both PowerShell 7.6.9 and Windows PowerShell 5.1. Evidence: [run 43324915507](https://github.com/mohammed-saray/codex-desktop-bridge/actions/runs/43324915507), testing commit `0b5439940ead4a7a804d3a68cb95ea1e317955b1`.
 
 The automated suite covers setup, idempotence, WhatIf, changed-file preservation, argument handling, launch modes, MCP registration boundaries, and missing CLI diagnostics. The junction integration test was skipped because the execution environment denied junction creation; the script contains a path check but that case is not locally verified. Launcher and MCP mutation tests use a mock CLI; a real Codex version probe and a dry launch plan were also run. No real MCP server registration or model task was started.
 
