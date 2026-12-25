@@ -1,6 +1,6 @@
 # Codex Desktop Bridge — AI Workflow Planner & Tool Advisor
 
-[العربية](README.ar.md) · Version **0.3.0** · Windows · Local files · MIT
+[العربية](README.ar.md) · Version **0.4.0-rc1** (candidate, unreleased) · Windows · Local files · MIT
 
 Turn the AI tools you already have into a clear, numbered workflow. Discover tool
 evidence, manually confirm access and limits, prepare a goal-specific brief for
@@ -32,6 +32,14 @@ AI advisor explains broader tasks and setup. Opening is a separate explicit
 action, never automatic. Local shortcuts do not bypass model quotas.
 
 [Assistant guide](docs/TOOL-ADVISOR.md) · [دليل المساعد](docs/TOOL-ADVISOR.ar.md)
+
+The catalog also lists **Claude Code** and **Google Antigravity (remote)** routes,
+each with its own source and review date (2026-12-26). They are advice only: a
+route opens its website solely when you run `-Action Open` for it, and never
+starts a task, checks quota or proves entitlement. The optional Python inventory
+helper (`skills/plugin-skill-advisor/scripts/inventory.py`, Python 3.11+) reads
+bounded `SKILL.md` metadata and only MCP/plugin names with boolean `enabled`
+flags; links, reparse points and files over 1 MiB are skipped.
 
 Install both project skills with
 `.\scripts\Install-Skills.ps1 -Workspace 'C:\MyProject'`.

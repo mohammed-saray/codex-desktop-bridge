@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceReviewedOn": "2026-11-13",
-  "notice": "Examples of routes, not an exhaustive tool list or pricing table. Feature cost and access must be confirmed separately. Keywords are literal hints, not natural-language reasoning.",
+  "notice": "Routes are examples, not a full account inventory or pricing table. New Claude Code and Antigravity sources were checked on 2026-12-26; earlier entries retain their original review date. Feature access and costs must be confirmed separately; keyword matching is not reasoning.",
   "tools": [
     {
       "id": "codex", "name": "Codex: coding, review and skill authoring",
@@ -58,6 +58,62 @@
       "costNote": "AI Pro is not proof of API credits. This route opens the website only, not Gemini CLI.",
       "source": "https://gemini.google.com/",
       "launch": {"kind": "web", "url": "https://gemini.google.com/"}
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code: repository review and coding",
+      "keywords": [
+        "claude code",
+        "claude",
+        "review",
+        "code",
+        "skill",
+        "كلاود كود",
+        "كلود كود",
+        "مراجعة",
+        "كود",
+        "مهارة"
+      ],
+      "requirements": [
+        "Supported Claude Code terminal, IDE or web interface",
+        "Signed-in account or explicitly approved provider access",
+        "Correct repository and isolated branch; actual quota confirmed separately"
+      ],
+      "costNote": "Claude subscription access and API billing are separate. Browser launch only opens the web interface; it does not start a task, confirm quota or activate a local CLI.",
+      "source": "https://code.claude.com/docs/en/overview",
+      "sourceReviewedOn": "2026-12-26",
+      "launch": {
+        "kind": "web",
+        "url": "https://claude.ai/code"
+      }
+    },
+    {
+      "id": "antigravity-remote",
+      "name": "Google Antigravity: remote GitHub project and browser review",
+      "keywords": [
+        "antigravity",
+        "google antigravity",
+        "browser review",
+        "web project",
+        "github",
+        "أنتيغرافيتي",
+        "انتيغرافتي",
+        "انتي جرافتي",
+        "متصفح",
+        "موقع"
+      ],
+      "requirements": [
+        "Eligible signed-in Google account",
+        "Explicitly authorized repository connection and correct branch",
+        "Feature availability, workspace permissions and included quota checked separately"
+      ],
+      "costNote": "No quota or extra credits inferred. Opening the dashboard does not start a remote task or grant access to a repository.",
+      "source": "https://antigravity.google/docs/remote-agents/",
+      "sourceReviewedOn": "2026-12-26",
+      "launch": {
+        "kind": "web",
+        "url": "https://antigravity.google.com/"
+      }
     }
   ]
 }

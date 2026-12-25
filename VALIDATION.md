@@ -1,5 +1,14 @@
 # Preview validation
 
+## 0.4.0-rc1 (candidate)
+
+Static Claude Code review on 2026-12-26 of `inventory.py`, `Advisor.Common.ps1`,
+`catalog/advisor.json`, their tests and docs; shell, Git and network were not used.
+Follow-up fixes and new tests (frontmatter, bounds, `..`/ancestor links, exclusive
+report creation, date literals) are **not yet executed**. Run before committing:
+`python -B -m unittest discover -s tests -p test_inventory.py -v` (3.11 and 3.13),
+`.\tests\Test-ToolAdvisor.ps1` on PowerShell 5.1 and 7, and `.\tests\Run-Tests.ps1`.
+
 ## Tool advisor 0.3.0
 
 Local PowerShell 7.6.9: 27 advisor checks passed, including privacy-safe config
@@ -69,3 +78,6 @@ Windows PowerShell 5.1 execution was blocked by the machine's script execution p
 The skill creator's optional Python frontmatter validator could not run because PyYAML was unavailable in this environment. PowerShell runtime tests do not replace that validator.
 
 Live Desktop Commander and computer-use operations need separate testing after the user selects and connects the tools. Keyboard approval currently uses Codex's own focused prompt; global keyboard shortcuts remain planned.
+
+## Final candidate recheck (2026-12-26)
+Claude Code reviewed and updated the inventory, docs and candidate version. ASNA then reproduced and fixed a partial-report edge case and kept the verified Antigravity dashboard URL. Windows Python 3.13: 18 scenarios, 14 passed and 4 skipped due to OS symlink creation permission. PowerShell 7.7: 16 system tests, 13 planner tests, 31 advisor checks, starter journey and Node UI test all passed. git diff --check passed. First-pass CI run 51848316902 succeeded on Windows PowerShell 5.1/7 and Python 3.11/3.13 for Windows and Ubuntu; final candidate CI must be checked independently. No live accounts, service quota, app launches or model invocation were tested. No policy bypass.

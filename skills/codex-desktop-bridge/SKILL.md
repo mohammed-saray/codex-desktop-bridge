@@ -7,7 +7,7 @@ description: "Plan manual AI workflows on Windows: discover local tool evidence,
 
 ## Establish the execution surface
 
-Use the current session's tool inventory and host instructions. Distinguish the local executor, a Desktop Commander device, a browser, and a computer-use desktop; they can be different machines. Check the chosen device before changing files. Treat configured tool names as configuration evidence, not a successful connection.
+Use the current session's tool inventory and host instructions. Codex, Claude Code and Antigravity may use different project roots, sessions, and subscription quotas; a matching repository name does not imply the same branch or live access. Distinguish the local executor, a Desktop Commander device, a browser, and a computer-use desktop; they can be different machines. Check the chosen device before changing files. Treat configured tool names as configuration evidence, not a successful connection.
 
 ## Choose the tool
 
