@@ -33,7 +33,9 @@ Assert (@($claudeRoute.candidates | Where-Object id -eq 'claude-code').Count -eq
 $antigravityRoute=New-AdvisorRecommendation -Task 'Antigravity remote' -Catalog $catalog
 $remote=@($antigravityRoute.candidates | Where-Object id -eq 'antigravity-remote')[0]
 Assert ($remote.status -eq 'unverified' -and @($antigravityRoute.primary).Count -eq 0) 'Remote access or cost assumed.'
-Assert ($remote.sourceReviewedOn -eq '2026-12-26') 'Route-specific source date missing.'
+Assert ($remote.sourceReviewedOn -is [string] -and $remote.sourceReviewedOn -ceq '2026-12-26') 'Route-specific source date missing or not literal.'
+$older=@((New-AdvisorRecommendation -Task 'gemini research' -Catalog $catalog).candidates | Where-Object id -eq 'gemini-web')[0]
+Assert ($older.sourceReviewedOn -is [string] -and $older.sourceReviewedOn -ceq '2026-11-13') 'Older route lost its original review date.'
 $result=New-AdvisorRecommendation -Task 'create skill' -Catalog $catalog
 Assert (@($result.primary).Count -eq 0 -and $result.candidates[0].status -eq 'unverified') 'Unknown access treated as free.'
 & $entry -Action Confirm -ToolId codex -Ready -Access subscription -Processing external -FeatureCostUsd 0 -StateDirectory $state -WhatIf

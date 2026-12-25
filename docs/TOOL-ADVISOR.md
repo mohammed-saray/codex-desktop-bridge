@@ -36,6 +36,16 @@ They contain private local paths: do not publish or bundle them. `-StateDirector
 selects another local destination. All mutation actions support `-WhatIf`.
 Inventory/search/catalog/recommend/profile do not save files or open programs.
 
+Catalog routes for Claude Code and Antigravity (remote) carry their own source
+and review date. `Open` for them only opens the website; it does not start a
+task, connect a repository, check quota or imply access. Cross-host advice
+(Codex, Claude Code, Antigravity) never assumes another host's tools exist.
+
+Optional Python helper (3.11+): `python skills/plugin-skill-advisor/scripts/inventory.py --root <dir> [--config <toml>] [--out-dir <new dir>]`.
+It reads bounded metadata, skips links/reparse points (and rejects linked
+ancestors or `..`), reports only names and boolean `enabled` flags from TOML, and
+creates reports only in a new location.
+
 ## Feature confirmations, not subscription guesses
 
 Only after confirming the exact feature and estimated extra cost yourself:

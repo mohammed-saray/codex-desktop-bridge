@@ -4,7 +4,9 @@ Set-StrictMode -Version Latest
 
 function Get-AdvisorCatalog {
     $path=Join-Path (Split-Path $PSScriptRoot -Parent) 'catalog/advisor.json'
-    Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $text=Get-Content -LiteralPath $path -Raw -Encoding UTF8
+    # Keep review dates as literal text; PowerShell 7 would otherwise turn them into DateTime values.
+    if((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')){ConvertFrom-Json -InputObject $text -DateKind String}else{ConvertFrom-Json -InputObject $text}
 }
 function Read-AdvisorJson {
     param([string]$Path)
@@ -135,6 +137,7 @@ function New-AdvisorRecommendation {
         }
         $sourceDate=$Catalog.sourceReviewedOn
         if($tool.PSObject.Properties['sourceReviewedOn']){$sourceDate=$tool.sourceReviewedOn}
+        if($sourceDate -is [datetime]){$sourceDate=$sourceDate.ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)}
         [pscustomobject]@{id=$tool.id;name=$tool.name;matchedTerms=$matched;status=$state;reason=$reason;requirements=$tool.requirements;costNote=$tool.costNote;estimatedExtraCostUsd=$cost;processing=$processing;planLabel=$confirmedPlan;source=$tool.source;sourceReviewedOn=$sourceDate}
     })
     $eligible=@($candidates | Where-Object status -eq 'user-confirmed' | Sort-Object estimatedExtraCostUsd,id)

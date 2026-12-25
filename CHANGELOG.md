@@ -1,5 +1,19 @@
 # Changes
 
+## 0.4.0-rc1 — candidate, unreleased
+
+- Advisor catalog: explicit Claude Code and Antigravity (remote) routes with
+  official-doc sources and per-route review dates (2026-12-26); older routes keep
+  2026-11-13. Dates are read as literal text on every PowerShell version.
+  Antigravity opens `https://antigravity.google/` (host of the reviewed docs).
+  Routes only open a website on an explicit `Open`; no entitlement or quota claims.
+- Python inventory: bounded reads, name/description/entry limits, boolean-only
+  `enabled`, malformed TOML reports only an error type, `..` and linked paths
+  (including ancestors) rejected, empty frontmatter keys no longer capture the
+  next line, and reports are created exclusively (no overwrite through links).
+- Python 3.11/3.13 offline tests in CI on Windows and Linux.
+- No change to permissions, flowchart behavior, MIT license or vendor notices.
+
 ## 0.3.0 — 2026-11-13
 
 - Bundled Plugin and Skill Advisor: task guidance, feature-level prerequisites,

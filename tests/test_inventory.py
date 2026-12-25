@@ -70,7 +70,99 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(report["skill_files"], 0)
         self.assertTrue(report["errors"])
 
+    def test_empty_frontmatter_key_does_not_capture_next_line(self):
+        path = self.write("odd/SKILL.md", "---\nname:\ndescription: Real description\n---\nBody\n")
+        row = inventory.metadata(path)
+        self.assertNotIn("name", row)
+        self.assertEqual(row["description"], "Real description")
+        self.assertEqual(row["metadata_status"], "needs-inspection")
+
+    def test_metadata_fields_are_bounded(self):
+        path = self.write("long/SKILL.md", "---\nname: " + "n" * 5000 + "\ndescription: " + "d" * 5000 + "\n---\n")
+        row = inventory.metadata(path)
+        self.assertLess(len(row["name"]), 300)
+        self.assertLess(len(row["description"]), 1100)
+
+    def test_config_entries_are_bounded(self):
+        body = "".join("[plugins.p%d]\nenabled = true\n" % i for i in range(inventory.MAX_CONFIG_ENTRIES + 5))
+        result = inventory.collect([self.root], self.write("config.toml", body))
+        self.assertEqual(len(result["configured_plugins"]), inventory.MAX_CONFIG_ENTRIES)
+        self.assertTrue(any(e["error"] == "config-entries-over-limit" for e in result["errors"]))
+
+    def test_malformed_toml_reports_type_only(self):
+        config = self.write("config.toml", '[mcp_servers.x\ntoken = "SECRET_SENTINEL"\n')
+        result = inventory.collect([self.root], config)
+        self.assertNotIn("SECRET_SENTINEL", json.dumps(result))
+        self.assertTrue(result["errors"])
+
+    def test_parent_dir_components_are_rejected(self):
+        self.write("a/SKILL.md", SKILL)
+        result = inventory.collect([self.root / "a" / ".." / "a"])
+        self.assertEqual(result["skill_files"], 0)
+        self.assertTrue(result["errors"])
+
+    def test_linked_ancestor_root_is_not_scanned(self):
+        self.write("actual/sub/SKILL.md", SKILL)
+        link = self.root / "link"
+        try:
+            link.symlink_to(self.root / "actual", target_is_directory=True)
+        except OSError:
+            self.skipTest("Creating symlinks is unavailable with current OS permissions")
+        result = inventory.collect([link / "sub"])
+        self.assertEqual(result["skill_files"], 0)
+        self.assertTrue(result["errors"])
+
+    def test_existing_markdown_does_not_leave_partial_json(self):
+        out = self.root / "already"
+        self.write("already/inventory.md", "keep")
+        data = inventory.collect([self.root])
+        with self.assertRaises(FileExistsError):
+            inventory.write_reports(data, out)
+        self.assertFalse((out / "inventory.json").exists())
+        self.assertEqual((out / "inventory.md").read_text(encoding="utf-8"), "keep")
+
+    def test_reports_refuse_existing_and_dangling_link_targets(self):
+        data = inventory.collect([self.root])
+        out = self.root / "out"
+        inventory.write_reports(data, out)
+        with self.assertRaises(FileExistsError):
+            inventory.write_reports(data, out)
+        other = self.root / "out2"
+        other.mkdir()
+        outside = self.root / "outside.json"
+        try:
+            (other / "inventory.json").symlink_to(outside)
+        except OSError:
+            self.skipTest("Creating symlinks is unavailable with current OS permissions")
+        with self.assertRaises(FileExistsError):
+            inventory.write_reports(data, other)
+        self.assertFalse(outside.exists())
+
+    def test_reports_refuse_linked_output_directory(self):
+        real = self.root / "real"
+        real.mkdir()
+        link = self.root / "linkout"
+        try:
+            link.symlink_to(real, target_is_directory=True)
+        except OSError:
+            self.skipTest("Creating symlinks is unavailable with current OS permissions")
+        with self.assertRaises(OSError):
+            inventory.write_reports(inventory.collect([self.root]), link / "new")
+        self.assertEqual(list(real.iterdir()), [])
+
 class CatalogTests(unittest.TestCase):
+    def test_route_dates_are_iso_strings(self):
+        catalog = json.loads((REPO / "catalog/advisor.json").read_text(encoding="utf-8-sig"))
+        for route in catalog["tools"]:
+            self.assertRegex(route.get("sourceReviewedOn", catalog["sourceReviewedOn"]), r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_web_launches_are_plain_https(self):
+        catalog = json.loads((REPO / "catalog/advisor.json").read_text(encoding="utf-8-sig"))
+        for route in catalog["tools"]:
+            if route["launch"]["kind"] == "web":
+                url = route["launch"]["url"]
+                self.assertTrue(url.startswith("https://") and "@" not in url, route["id"])
+
     def test_agent_catalog_distinguishes_claude_and_antigravity(self):
         catalog = json.loads((REPO / "catalog/advisor.json").read_text(encoding="utf-8-sig"))
         by_id = {route["id"]: route for route in catalog["tools"]}

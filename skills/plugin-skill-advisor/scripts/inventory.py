@@ -12,6 +12,9 @@ import tomllib
 
 
 MAX_METADATA_BYTES = 1024 * 1024
+MAX_NAME_CHARS = 200
+MAX_DESCRIPTION_CHARS = 1000
+MAX_CONFIG_ENTRIES = 500
 
 def linked(path):
     """Skip symbolic links and Windows reparse points without following them."""
@@ -19,9 +22,17 @@ def linked(path):
     return path.is_symlink() or bool(getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400))
 
 def plain_path(path):
-    """Reject links in the stated path and its ancestors."""
+    """Reject '..' components and links in the stated path or any ancestor."""
+    path = Path(path)
+    if '..' in path.parts:
+        return False
     path = path.absolute()
     return not any(linked(part) for part in (path, *path.parents))
+
+def clip(value, limit):
+    """Strip control characters and bound length so reports stay small and single-line."""
+    value = re.sub(r'[\x00-\x1f\x7f]', ' ', value).strip()
+    return value if len(value) <= limit else value[:limit] + '...[truncated]'
 
 def bounded_read(path):
     if not plain_path(path) or not path.is_file():
@@ -41,9 +52,10 @@ def metadata(path):
     fields = {}
     if match:
         for key in ('name', 'description'):
-            found = re.search(r'^' + key + r':\s*(.*?)\s*$', match[1], re.M)
+            # Same-line values only: [ \t] (not \s) so an empty key cannot capture the next line.
+            found = re.search(r'^' + key + r':[ \t]*(.*?)[ \t\r]*$', match[1], re.M)
             if found and found[1] not in ('', '|', '>', '|-', '>-'):
-                fields[key] = found[1].strip('\"\'')
+                fields[key] = clip(found[1].strip('\"\''), MAX_NAME_CHARS if key == 'name' else MAX_DESCRIPTION_CHARS)
     return {**fields, 'path': str(path), 'sha256': hashlib.sha256(raw).hexdigest(),
             'presence': 'local-file', 'readiness': 'unverified',
             'requirements': 'uninspected', 'cost': 'unknown',
@@ -106,11 +118,14 @@ def collect(roots, config=None):
                     return []
                 result = []
                 for name, value in table.items():
+                    if len(result) >= MAX_CONFIG_ENTRIES:
+                        errors.append({'source': str(config), 'error': 'config-entries-over-limit'})
+                        break
                     if not isinstance(value, dict):
                         errors.append({'source': str(config), 'error': 'invalid-config-entry'})
                         continue
                     enabled = value.get('enabled')
-                    row = {'name': name, 'enabled': enabled if isinstance(enabled, bool) else 'unspecified'}
+                    row = {'name': clip(str(name), MAX_NAME_CHARS), 'enabled': enabled if isinstance(enabled, bool) else 'unspecified'}
                     if is_mcp:
                         row['connection'] = 'unverified'
                     result.append(row)
@@ -143,6 +158,26 @@ def markdown(data):
     return '\n'.join(lines) + '\n'
 
 
+def write_reports(data, target):
+    """Create new report files only; never overwrite or write through links."""
+    target = Path(target).absolute()
+    existing = target
+    while not os.path.lexists(existing) and existing != existing.parent:
+        existing = existing.parent
+    if not plain_path(existing):
+        raise OSError('output-path-is-linked')
+    target.mkdir(parents=True, exist_ok=True)
+    if not plain_path(target):
+        raise OSError('output-path-is-linked')
+    if any(os.path.lexists(target / name) for name in ('inventory.json', 'inventory.md')):
+        raise FileExistsError('report-already-exists')
+    # 'x' fails on any existing name, including dangling symlinks (exists() would miss those).
+    for name, text in (('inventory.json', json.dumps(data, ensure_ascii=False, indent=2)),
+                       ('inventory.md', markdown(data))):
+        with open(target / name, 'x', encoding='utf-8') as stream:
+            stream.write(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', action='append', required=True, help='Explicit skill/plugin root; repeatable')
@@ -151,12 +186,12 @@ def main():
     args = parser.parse_args()
     data = collect(args.root, args.config)
     if args.out_dir:
-        target = Path(args.out_dir)
-        if any((target / name).exists() for name in ('inventory.json', 'inventory.md')):
+        try:
+            write_reports(data, args.out_dir)
+        except FileExistsError:
             parser.error('Report already exists; choose a new output directory')
-        target.mkdir(parents=True, exist_ok=True)
-        (target / 'inventory.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
-        (target / 'inventory.md').write_text(markdown(data), encoding='utf-8')
+        except OSError as exc:
+            parser.error('Cannot write reports safely: ' + type(exc).__name__)
     print(json.dumps({k: data[k] for k in ('scope', 'skill_files', 'coverage', 'errors')}, ensure_ascii=False))
 
 
