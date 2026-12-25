@@ -38,3 +38,15 @@ jobs:
       - name: Test tool advisor and project skill installation
         shell: powershell
         run: .\tests\Test-ToolAdvisor.ps1
+  python-inventory:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ['3.11', '3.13']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B -m unittest discover -s tests -p test_inventory.py -v

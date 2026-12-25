@@ -28,6 +28,12 @@ Assert (@(Find-AdvisorSkills $inventory 'motion').Count -eq 3) 'Literal search f
 Assert (@(Find-AdvisorSkills $inventory '.*').Count -eq 0) 'Query was interpreted as regex.'
 $state=Join-Path $testRoot 'state'
 $catalog=Get-AdvisorCatalog
+$claudeRoute=New-AdvisorRecommendation -Task 'Claude Code review' -Catalog $catalog
+Assert (@($claudeRoute.candidates | Where-Object id -eq 'claude-code').Count -eq 1) 'Claude Code route missing.'
+$antigravityRoute=New-AdvisorRecommendation -Task 'Antigravity remote' -Catalog $catalog
+$remote=@($antigravityRoute.candidates | Where-Object id -eq 'antigravity-remote')[0]
+Assert ($remote.status -eq 'unverified' -and @($antigravityRoute.primary).Count -eq 0) 'Remote access or cost assumed.'
+Assert ($remote.sourceReviewedOn -eq '2026-12-26') 'Route-specific source date missing.'
 $result=New-AdvisorRecommendation -Task 'create skill' -Catalog $catalog
 Assert (@($result.primary).Count -eq 0 -and $result.candidates[0].status -eq 'unverified') 'Unknown access treated as free.'
 & $entry -Action Confirm -ToolId codex -Ready -Access subscription -Processing external -FeatureCostUsd 0 -StateDirectory $state -WhatIf

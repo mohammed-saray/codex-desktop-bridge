@@ -4,14 +4,38 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
+import stat
 from pathlib import Path
 import re
 import tomllib
 
 
+MAX_METADATA_BYTES = 1024 * 1024
+
+def linked(path):
+    """Skip symbolic links and Windows reparse points without following them."""
+    info = path.lstat()
+    return path.is_symlink() or bool(getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400))
+
+def plain_path(path):
+    """Reject links in the stated path and its ancestors."""
+    path = path.absolute()
+    return not any(linked(part) for part in (path, *path.parents))
+
+def bounded_read(path):
+    if not plain_path(path) or not path.is_file():
+        raise OSError('not-a-plain-file')
+    with path.open('rb') as stream:
+        data = stream.read(MAX_METADATA_BYTES + 1)
+    if len(data) > MAX_METADATA_BYTES:
+        raise ValueError('metadata-over-limit')
+    return data
+
+
 def metadata(path):
     # Basic frontmatter extraction, not a full YAML parser. Keep unsupported forms unknown.
-    raw = path.read_bytes()
+    raw = bounded_read(path)
     text = raw.decode('utf-8-sig')
     match = re.match(r'^---\s*\r?\n(.*?)\r?\n---(?:\r?\n|$)', text, re.S)
     fields = {}
@@ -31,34 +55,41 @@ def collect(roots, config=None):
     seen = set()
     for root in roots:
         root = Path(root)
-        if not root.is_dir():
-            errors.append({'source': str(root), 'error': 'missing-or-inaccessible-root'})
-            continue
         count = 0
-        # Never follow symlinks/junctions outside the declared roots.
-        def walk(directory):
+        try:
+            if not plain_path(root) or not root.is_dir():
+                raise OSError('missing-inaccessible-or-linked-root')
+        except OSError:
+            errors.append({'source': str(root), 'error': 'missing-inaccessible-or-linked-root'})
+            coverage.append({'root': str(root), 'skill_files': 0})
+            continue
+        pending = [root]
+        while pending:
+            directory = pending.pop()
             try:
-                for child in directory.iterdir():
-                    if child.is_symlink() or child.is_junction():
-                        continue
-                    if child.is_dir():
-                        yield from walk(child)
-                    elif child.name == 'SKILL.md':
-                        yield child
+                children = list(directory.iterdir())
             except OSError as exc:
                 errors.append({'source': str(directory), 'error': type(exc).__name__})
-        for path in walk(root):
-            identity = str(path.resolve()).casefold()
-            if identity in seen:
                 continue
-            seen.add(identity)
-            try:
-                row = metadata(path)
-                row['root'] = str(root)
-                rows.append(row)
-                count += 1
-            except (OSError, UnicodeError) as exc:
-                errors.append({'source': str(path), 'error': type(exc).__name__})
+            for path in children:
+                try:
+                    if linked(path):
+                        continue
+                    if path.is_dir():
+                        pending.append(path)
+                        continue
+                    if path.name != 'SKILL.md' or not path.is_file():
+                        continue
+                    identity = os.path.normcase(str(path.resolve()))
+                    if identity in seen:
+                        continue
+                    seen.add(identity)
+                    row = metadata(path)
+                    row['root'] = str(root)
+                    rows.append(row)
+                    count += 1
+                except (OSError, UnicodeError, ValueError) as exc:
+                    errors.append({'source': str(path), 'error': type(exc).__name__})
         coverage.append({'root': str(root), 'skill_files': count})
     groups = defaultdict(list)
     for row in rows:
@@ -66,13 +97,27 @@ def collect(roots, config=None):
     mcp, plugins = [], []
     if config:
         try:
-            data = tomllib.loads(Path(config).read_text(encoding='utf-8-sig'))
-            # Explicit allowlist: do not return commands, URLs, args, headers, or env values.
-            mcp = [{'name': name, 'enabled': value.get('enabled', 'unspecified'),
-                    'connection': 'unverified'} for name, value in data.get('mcp_servers', {}).items()]
-            plugins = [{'name': name, 'enabled': value.get('enabled', 'unspecified')}
-                       for name, value in data.get('plugins', {}).items()]
-        except (OSError, ValueError) as exc:
+            data = tomllib.loads(bounded_read(Path(config)).decode('utf-8-sig'))
+            # Only names and actual boolean enabled flags, never arbitrary values.
+            def records(section, is_mcp=False):
+                table = data.get(section, {})
+                if not isinstance(table, dict):
+                    errors.append({'source': str(config), 'error': 'invalid-config-section'})
+                    return []
+                result = []
+                for name, value in table.items():
+                    if not isinstance(value, dict):
+                        errors.append({'source': str(config), 'error': 'invalid-config-entry'})
+                        continue
+                    enabled = value.get('enabled')
+                    row = {'name': name, 'enabled': enabled if isinstance(enabled, bool) else 'unspecified'}
+                    if is_mcp:
+                        row['connection'] = 'unverified'
+                    result.append(row)
+                return result
+            mcp = records('mcp_servers', True)
+            plugins = records('plugins')
+        except (OSError, ValueError, UnicodeError) as exc:
             errors.append({'source': str(config), 'error': type(exc).__name__})
     return {'schema_version': 1, 'checked_at': datetime.now(timezone.utc).isoformat(),
             'scope': 'local metadata only; not installed-account or session inventory',
@@ -80,7 +125,6 @@ def collect(roots, config=None):
             'exact_duplicate_groups': [paths for paths in groups.values() if len(paths) > 1],
             'same_name_counts': dict(Counter(r.get('name', '(unparsed)') for r in rows)),
             'configured_mcp': mcp, 'configured_plugins': plugins, 'errors': errors}
-
 
 def markdown(data):
     def cell(value):
